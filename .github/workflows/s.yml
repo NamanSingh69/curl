@@ -1,0 +1,23 @@
+name: s
+on: {push: {branches: ['scratch-*']}}
+jobs:
+  s:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 3}
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y libpsl-dev libbrotli-dev libnghttp2-dev libidn2-dev stunnel4 nghttp2-server >/dev/null
+      - name: build with the fix
+        run: cmake -B b -DENABLE_DEBUG=ON -DCURL_WERROR=ON -DCURL_USE_OPENSSL=ON >/dev/null && cmake --build b -j4 >/dev/null && cmake --build b --target testdeps -j4 >/dev/null
+      - name: red, test without the fix
+        run: |
+          git show HEAD~2:lib/cookie.c > /tmp/old.c; cp lib/cookie.c /tmp/new.c; cp /tmp/old.c lib/cookie.c; cmake --build b -j4 >/dev/null
+          cd b/tests; perl ../../tests/runtests.pl -a 3237 2>&1 | tail -40; cd ../..; cp /tmp/new.c lib/cookie.c; touch lib/cookie.c; cmake --build b -j4 >/dev/null
+      - name: green
+        run: cd b/tests && perl ../../tests/runtests.pl -a 3237 2>&1 | tail -4
+      - name: checksrc
+        run: perl scripts/checksrc-all.pl
+      - name: whole suite
+        run: cmake --build b --target test-ci 2>&1 | tail -60
+        env: {TFLAGS: '-j20'}
