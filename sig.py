@@ -33,7 +33,7 @@ for t in range(N):
     cmd=[CURL,'-gsS','--max-time','5','--aws-sigv4',f'aws:amz:us-east-1:{svc}','-u','AK:SK',url]
     for _ in range(random.choice([0,0,1,2,4])):
         n=random.choice(HN); v=random.choice(HV); cmd+=['-H',random.choice([f'{n}: {v}',f'{n}:{v}',f'{n};' if v=='' else f'{n}: {v}'])]
-    if random.random()<.3: cmd+=['--data-binary',rnd(6)] 
+    if random.random()<.3: cmd+=['--data-raw',rnd(6)] 
     if random.random()<.1: cmd+=['-X',random.choice(['PUT','DELETE','post'])]
     if random.random()<.1: cmd+=['--url-query',random.choice(['a=b c','x=é&','+q=%41','=z z','n'])]
     if random.random()<.1: cmd+=['-e','http://r/']
