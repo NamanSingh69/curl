@@ -1,0 +1,9 @@
+name: s
+on: {push: {branches: ['scratch-*']}}
+jobs:
+  s:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q uv && bash job.sh
