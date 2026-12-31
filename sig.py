@@ -23,9 +23,17 @@ def rnd(n,al=A): return ''.join(random.choice(al) for _ in range(random.randint(
 HN=['X-Foo','x-foo','X-Foo-Bar','x-amz-meta-a','X-Amz-Meta-A','X-Amz-Meta-a-b','Content-Type','Accept','User-Agent','Cache-Control','x-a','x-a-b','x-a1','X_B','X-Amz-Security-Token','Content-MD5','Referer','Range','Host','Cookie']
 HV=['a','b  c','  lead','trail  ','"q  q"','a,b','a\tb','a: b','x;y','','é','1']
 cnt={}
+from urllib.parse import quote,unquote_to_bytes as U
+E=lambda b:quote(b,safe='-_.~')
+def cq(q):
+    o=[]
+    for p in q.split('&'):
+        if not p: continue
+        k,_,v=p.partition('='); o.append(tuple(E(U(x.replace('+',' ').encode('latin1'))) for x in (k,v)))
+    return '&'.join(k+'='+v for k,v in sorted(o))
 def rep(k,*a):
     n=cnt[k]=cnt.get(k,0)+1
-    if n<=8: print(k,*[repr(x) for x in a])
+    if n<=6: print(k,*[repr(x) for x in a])
 for t in range(N):
     svc=random.choice(['execute-api','s3','s3','es','lambda','s3express'])
     path='/'+rnd(random.choice([0,3,8])).replace('?','').replace('#',''); q=rnd(random.choice([0,4,10]))
@@ -56,14 +64,18 @@ for t in range(N):
         C=(S3SigV4Auth if svc.startswith('s3') else SigV4Auth)(Credentials('AK','SK'),svc,'us-east-1')
         r=AWSRequest(method=m,url=f'http://127.0.0.1:{PORT}{tgt}',data=body)
         for k,v in hd:
-            if k.lower() in sh: r.headers.add_header(k,v.strip(' \t')) if v.strip(' \t') or True else 0
+            if k.lower() in sh: r.headers.add_header(k,v.strip(' \t').encode('latin1').decode('utf8'))
         r.context['timestamp']=[v.strip() for k,v in hd if k.lower()=='x-amz-date'][0]
         ph=[v.strip() for k,v in hd if k.lower()=='x-amz-content-sha256']
+        
+        pth,_,qq=tgt.partition('?')
+        C.canonical_query_string=lambda rq:cq(qq)
+        C._normalize_url_path=lambda p:quote(U(pth.encode('latin1')),safe='/-_.~') if svc.startswith('s3') else quote(pth.encode('latin1'),safe='/-_.~')
         C.payload=lambda rq,_p=C.payload: ph[0] if ph else _p(rq)
         cr=C.canonical_request(r); sig=C.signature(C.string_to_sign(r,cr),r)
     except Exception as e: rep('REFERR',cmd[7:],repr(e)[:150]); continue
     if sig!=mm[2]:
         tr=subprocess.run(cmd+['--trace-config','aws,http','-v'],capture_output=True).stderr.decode('latin1')
-        i=tr.find('anonical'); rep('SIG-'+svc[:2],cmd[7:],L[0],cr, tr[i:i+500] if i>0 else '')
+        i=tr.find('anonical request'); rep('SIG-'+svc[:2],cmd[7:],L[0],cr, tr[i:i+500] if i>0 else '')
     else: cnt['ok']=cnt.get('ok',0)+1
 print(cnt)
