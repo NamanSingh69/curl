@@ -1,0 +1,21 @@
+diff --git a/tests/fate/filter-video.mak b/tests/fate/filter-video.mak
+index f85ef30..3b117b5 100644
+--- a/tests/fate/filter-video.mak
++++ b/tests/fate/filter-video.mak
+@@ -742,6 +742,16 @@ FATE_FILTER_TRANSPOSE_UNALIGNED := $(addprefix fate-filter-transpose-unaligned-,
+ FATE_FILTER-$(call FILTERFRAMECRC, TESTSRC2 TRANSPOSE) += $(FATE_FILTER_TRANSPOSE_UNALIGNED)
+ $(FATE_FILTER_TRANSPOSE_UNALIGNED): CMD = framecrc -filter_complex_threads 1 -lavfi testsrc2=s=38x26:r=1:d=1,transpose=dir=$(@:fate-filter-transpose-unaligned-%=%) -pix_fmt yuv420p
+ 
++# the luma and chroma planes both have an odd number of lines
++FATE_FILTER_IL := $(addprefix fate-filter-il-, none deinterleave deinterleave-swap roundtrip roundtrip-swap)
++FATE_FILTER-$(call FILTERFRAMECRC, TESTSRC2 IL) += $(FATE_FILTER_IL)
++fate-filter-il-none:              IL_FILTER = il
++fate-filter-il-deinterleave:      IL_FILTER = il=l=d:c=d
++fate-filter-il-deinterleave-swap: IL_FILTER = il=l=d:c=d:ls=1:cs=1
++fate-filter-il-roundtrip:         IL_FILTER = il=l=d:c=d,il=l=i:c=i
++fate-filter-il-roundtrip-swap:    IL_FILTER = il=l=d:c=d:ls=1:cs=1,il=l=i:c=i:ls=1:cs=1
++$(FATE_FILTER_IL): CMD = framecrc -lavfi testsrc2=s=38x25:r=1:d=1,$(IL_FILTER) -pix_fmt yuv420p
++
+ FATE_TRIM += fate-filter-trim-duration
+ fate-filter-trim-duration: CMD = framecrc -i $(SRC) -vf trim=start=0.4:duration=0.05
+ 

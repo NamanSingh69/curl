@@ -1,0 +1,40 @@
+diff --git a/libavfilter/vf_il.c b/libavfilter/vf_il.c
+index 230cbd0..0c784d4 100644
+--- a/libavfilter/vf_il.c
++++ b/libavfilter/vf_il.c
+@@ -117,26 +117,33 @@ static void interleave(uint8_t *dst, uint8_t *src, int w, int h,
+     const int a = swap;
+     const int b = 1 - a;
+     const int m = h >> 1;
++    const int n = (h + b) >> 1; // number of lines in the upper field
+     int y;
+ 
+     switch (mode) {
+     case MODE_DEINTERLEAVE:
+         for (y = 0; y < m; y++) {
+             memcpy(dst + dst_linesize *  y     , src + src_linesize * (y * 2 + a), w);
+-            memcpy(dst + dst_linesize * (y + m), src + src_linesize * (y * 2 + b), w);
++            memcpy(dst + dst_linesize * (y + n), src + src_linesize * (y * 2 + b), w);
+         }
++        if (h & 1)
++            memcpy(dst + dst_linesize * (a ? h - 1 : m), src + src_linesize * (h - 1), w);
+         break;
+     case MODE_NONE:
+         for (y = 0; y < m; y++) {
+             memcpy(dst + dst_linesize *  y * 2     , src + src_linesize * (y * 2 + a), w);
+             memcpy(dst + dst_linesize * (y * 2 + 1), src + src_linesize * (y * 2 + b), w);
+         }
++        if (h & 1)
++            memcpy(dst + dst_linesize * (h - 1), src + src_linesize * (h - 1), w);
+         break;
+     case MODE_INTERLEAVE:
+         for (y = 0; y < m; y++) {
+             memcpy(dst + dst_linesize * (y * 2 + a), src + src_linesize *  y     , w);
+-            memcpy(dst + dst_linesize * (y * 2 + b), src + src_linesize * (y + m), w);
++            memcpy(dst + dst_linesize * (y * 2 + b), src + src_linesize * (y + n), w);
+         }
++        if (h & 1)
++            memcpy(dst + dst_linesize * (h - 1), src + src_linesize * (a ? h - 1 : m), w);
+         break;
+     }
+ }
