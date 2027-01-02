@@ -1,0 +1,12 @@
+export REPO=https://github.com/NamanSingh69/rails REF=check-from-subquery1
+source ./rails_env.sh
+full_bundle
+for a in sqlite3 postgresql trilogy; do ADAPTER=$a timeout 100 bundle exec ruby from.rb 2>&1 | cut -c1-260; done
+cd rails; L=activerecord/lib/active_record/relation.rb; T="test/cases/relation/delete_all_test.rb test/cases/relation/update_all_test.rb"
+N="/(in_from|index_hint|cte_in)/"
+for a in sqlite3 postgresql trilogy; do echo "== new tests $a"; rails_test $a $T -n "$N" | grep -vE "^\s*$|Please" | head -40; done
+git fetch -q --depth 1 https://github.com/rails/rails main; git checkout -q FETCH_HEAD -- $L
+for a in sqlite3 postgresql trilogy; do echo "== new tests, code of main, $a"; rails_test $a $T -n "$N" | grep -E "^[A-Za-z:]+Test#|^[0-9]+ runs|Expected|Actual|Error:" | cut -c1-220 | head -30; done
+git checkout -q HEAD -- $L
+( unset BUNDLE_GEMFILE; export BUNDLE_WITHOUT="doc:cable:storage:ujs:mdl"; cd $W/rails; bundle install --quiet; bundle exec rubocop $L $(for t in $T; do echo activerecord/$t; done) | tail -12 )
+for a in sqlite3 trilogy postgresql; do echo "== suite $a"; timeout 900 bash -c "$(declare -f rails_suite); rails_suite $a" > $W/$a.txt 2>&1; grep -E "^[0-9]+ runs|^[A-Za-z:]+Test#test" -A3 $W/$a.txt | head -40; grep -c "subquery in .from. is deprecated" $W/$a.txt; done
