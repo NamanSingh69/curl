@@ -1,0 +1,46 @@
+diff --git a/libavfilter/vf_framepack.c b/libavfilter/vf_framepack.c
+index 5480ef0f..49065d38 100644
+--- a/libavfilter/vf_framepack.c
++++ b/libavfilter/vf_framepack.c
+@@ -398,8 +398,12 @@ static int activate(AVFilterContext *ctx)
+     if (s->input_views[0] && s->input_views[1])
+         return try_push_frame(ctx);
+ 
+-    FF_FILTER_FORWARD_STATUS(ctx->inputs[0], outlink);
+-    FF_FILTER_FORWARD_STATUS(ctx->inputs[1], outlink);
++    /* A view that is already held must still be paired
++     * before the EOF of its input counts. */
++    if (!s->input_views[0])
++        FF_FILTER_FORWARD_STATUS(ctx->inputs[0], outlink);
++    if (!s->input_views[1])
++        FF_FILTER_FORWARD_STATUS(ctx->inputs[1], outlink);
+ 
+     if (ff_outlink_frame_wanted(ctx->outputs[0]) &&
+         !s->input_views[0]) {
+diff --git a/tests/fate/filter-video.mak b/tests/fate/filter-video.mak
+index 2f2de5c7..21a7a5cd 100644
+--- a/tests/fate/filter-video.mak
++++ b/tests/fate/filter-video.mak
+@@ -263,6 +263,10 @@ $(FATE_FILTER_FRAMEPACK): CMD = framecrc -c:v pgmyuv -i $(TARGET_PATH)/tests/vsy
+ FATE_FILTER_VSYNTH_PGMYUV-$(CONFIG_FRAMEPACK_FILTER) += $(FATE_FILTER_FRAMEPACK)
+ fate-filter-framepack: $(FATE_FILTER_FRAMEPACK)
+ 
++# no -frames here: the frame that is pending when both inputs end must come out
++FATE_FILTER_VSYNTH_PGMYUV-$(CONFIG_FRAMEPACK_FILTER) += fate-filter-framepack-eof
++fate-filter-framepack-eof: CMD = framecrc -c:v pgmyuv -start_number 49 -i $(SRC) -c:v pgmyuv -start_number 49 -i $(SRC) -filter_complex framepack=sbs
++
+ FATE_FILTER_GAINMAP_SRC = testsrc2=s=64x48:r=1:d=1,scale,format=gbrpf32,split[b][a];[b]setparams=color_trc=iec61966-2-1:color_primaries=bt709[base];[a]setparams=color_trc=smpte2084:color_primaries=bt2020[alt];[base][alt]
+ 
+ FATE_FILTER-$(call FILTERFRAMECRC, GAINMAP TESTSRC2 FORMAT SETPARAMS SPLIT, SCALE_FILTER) += fate-filter-gainmap fate-filter-gainmap-luma fate-filter-gainmap-maxrgb fate-filter-gainmap-fixed
+diff --git a/tests/ref/fate/filter-framepack-eof b/tests/ref/fate/filter-framepack-eof
+new file mode 100644
+index 00000000..a4f789a4
+--- /dev/null
++++ b/tests/ref/fate/filter-framepack-eof
+@@ -0,0 +1,6 @@
++#tb 0: 1/25
++#media_type 0: video
++#codec_id 0: rawvideo
++#dimensions 0: 704x288
++#sar 0: 0/1
++0,          0,          0,        1,   304128, 0x9570b1e3
