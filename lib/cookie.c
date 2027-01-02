@@ -806,18 +806,9 @@ static CURLcode parse_netscape(struct tempcookie *co,
       co->tailmatch = !!curl_strnequal(ptr, "TRUE", len);
       break;
     case 2:
-      /* The file format allows the path field to remain not filled in */
-      if(!len || (strncmp("TRUE", ptr, len) && strncmp("FALSE", ptr, len))) {
-        /* only if the path does not look like a boolean option! */
-        sanitize_cookie_path(&co->path, ptr, len);
-        break;
-      }
-      else {
-        /* this does not look like a path, make one up! */
-        strstore(&co->path, "/", 1);
-      }
-      fields++; /* add a field and fall down to secure */
-      FALLTHROUGH();
+      /* The path field may be blank, it then becomes "/" */
+      sanitize_cookie_path(&co->path, ptr, len);
+      break;
     case 3:
       co->secure = FALSE;
       if(curl_strnequal(ptr, "TRUE", len)) {

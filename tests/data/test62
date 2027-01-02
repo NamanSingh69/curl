@@ -25,7 +25,7 @@ boo
 http
 </server>
 <name>
-HTTP, send cookies when using custom Host: and blank or missing paths
+HTTP, send cookies when using custom Host: and a blank path
 </name>
 <command>
 http://%HOSTIP:%HTTPPORT/we/want/%TESTNUMBER
@@ -57,13 +57,13 @@ GET /we/want/%TESTNUMBER HTTP/1.1
 Host: www.host.foo.com
 User-Agent: curl/%VERSION
 Accept: */*
-Cookie: test2=yes; test=yes; test6=yes; test5=yes
+Cookie: test2=yes; test=yes; test5=yes
 
 GET /we/want/%TESTNUMBER?hoge=fuga HTTP/1.1
 Host: www.host.foo.com
 User-Agent: curl/%VERSION
 Accept: */*
-Cookie: test2=yes; test=yes; test6=yes; test5=yes
+Cookie: test2=yes; test=yes; test5=yes
 
 </protocol>
 </verify>
