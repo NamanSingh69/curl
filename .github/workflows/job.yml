@@ -1,0 +1,14 @@
+name: job
+on: {push: {branches: ['job-*']}}
+permissions: { contents: read }
+jobs:
+  j:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.4" }
+      - run: |
+          mkdir $RUNNER_TEMP/w; cp w/* $RUNNER_TEMP/w/; cd $RUNNER_TEMP/w; export W=$PWD
+          echo @@START; set +e; bash ./r2.sh 2>&1; c=$?; echo "@@END exit $c"; exit $c
