@@ -1,0 +1,15 @@
+--- a/libavfilter/vf_framepack.c
++++ b/libavfilter/vf_framepack.c
+@@ -398,8 +398,10 @@ static int activate(AVFilterContext *ctx)
+     if (s->input_views[0] && s->input_views[1])
+         return try_push_frame(ctx);
+
+-    FF_FILTER_FORWARD_STATUS(ctx->inputs[0], outlink);
+-    FF_FILTER_FORWARD_STATUS(ctx->inputs[1], outlink);
++    /* a view that is still waiting for its partner must not be dropped */
++    for (int i = 0; i < 2; i++)
++        if (!s->input_views[i])
++            FF_FILTER_FORWARD_STATUS(ctx->inputs[i], outlink);
+
+     if (ff_outlink_frame_wanted(ctx->outputs[0]) &&
+         !s->input_views[0]) {
